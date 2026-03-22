@@ -110,6 +110,17 @@
                   The "X-mount.mkdir" and "X-mount.subdir" options are always automatically added.
                 '';
               };
+              inodeOptions = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = ''
+                  Options to set on the subvolume directory.
+                '';
+                example = [
+                  "--compression=lz4"
+                  "--background_compression=lz4"
+                ];
+              };
               mountpoint = lib.mkOption {
                 type = lib.types.nullOr diskoLib.optionTypes.absolute-pathname;
                 default = null;
@@ -125,7 +136,7 @@
       example = {
         "subvolumes/root" = {
           mountpoint = "/";
-          extraFormatArgs = [
+          inodeOptions = [
             "--compression=lz4"
             "--background_compression=lz4"
           ];
@@ -207,6 +218,9 @@
                   mkdir -p -- "$(dirname -- "$SUBVOL_ABS_PATH")";
                   bcachefs subvolume create "$SUBVOL_ABS_PATH";
                 fi;
+                ${lib.concatMapStringsSep "\n" (
+                  opt: "bcachefs set-file-option ${lib.escapeShellArg opt} \"$SUBVOL_ABS_PATH\";"
+                ) subvolume.inodeOptions}
               )
             '') (lib.attrValues config.subvolumes)}
           fi;
